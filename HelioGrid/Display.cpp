@@ -71,7 +71,7 @@ const char* levelText(BatteryLevel level) {
 }
 }  // namespace
 
-Display::Display() : nextLine_(0) {}
+Display::Display() : nextLine_(0), lastWriteOk_(true) {}
 
 bool Display::sendCommands(const uint8_t* cmds, uint8_t count) {
   Wire.beginTransmission(Config::I2C_ADDR_OLED);
@@ -215,10 +215,12 @@ void Display::update(const SystemState& state, uint32_t nowMs) {
   }
   char buf[CHARS_PER_LINE + 1];
   formatLine(nextLine_, state, buf);
-  if (!drawLine(nextLine_, buf)) {
-    // TODO(tune): count failures and try begin() again after several.
-  }
+  // A failed write is reported through FAULT_DISPLAY (lastWriteOk()).
+  // TODO(tune): try begin() again after several failures, if seen on HW.
+  lastWriteOk_ = drawLine(nextLine_, buf);
   nextLine_ = static_cast<uint8_t>((nextLine_ + 1) % PAGES);
 }
 
 const ModuleStatus& Display::status() const { return status_; }
+
+bool Display::lastWriteOk() const { return lastWriteOk_; }

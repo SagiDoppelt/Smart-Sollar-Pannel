@@ -36,7 +36,19 @@ namespace Config {
 // Master switch, disabled by default. While false, no module may run in
 // ModuleMode::Hardware, regardless of the per-module settings below.
 // Set to true only when the hardware is wired and checked.
+//
+// HG_TEST_ONLY_FORCE_HARDWARE_ACCESS is defined ONLY by the PC unit tests
+// (Simulator_and_Tests), which replace every pin, I2C and servo call with
+// software mocks. It can never be enabled in an Arduino build: the #error
+// below stops the compilation (ARDUINO is defined by every Arduino build).
+#if defined(HG_TEST_ONLY_FORCE_HARDWARE_ACCESS)
+#if defined(ARDUINO)
+#error "HG_TEST_ONLY_FORCE_HARDWARE_ACCESS is for PC unit tests only"
+#endif
+constexpr bool HARDWARE_ACCESS_ENABLED = true;
+#else
 constexpr bool HARDWARE_ACCESS_ENABLED = false;
+#endif
 
 // ---------------------------------------------------------------------------
 // Per-module modes
@@ -145,6 +157,26 @@ constexpr uint16_t TRACK_MIN_TOTAL_LIGHT = 200;  // sum of 4 LDRs; darker = hold
 // +1 or -1: flips the direction if the head moves away from the light.
 constexpr int8_t  PAN_DIRECTION  = 1;
 constexpr int8_t  TILT_DIRECTION = 1;
+
+// ---------------------------------------------------------------------------
+// LDR filtering and fault detection  [PROVISIONAL]
+// ---------------------------------------------------------------------------
+// Moving average over the last N samples of each LDR (circular buffer).
+// At INTERVAL_LIGHT_MS = 50 ms, 4 samples = 200 ms window. 1 = no filtering.
+constexpr uint8_t LDR_FILTER_WINDOW = 4;
+
+// Stuck-sensor detection: one LDR stays at an ADC rail while another LDR
+// clearly sees light. ASSUMED divider: LDR between 5 V and the pin, fixed
+// resistor to GND (more light = higher reading, as the tracker expects).
+// Then a broken / unplugged LDR reads ~0, so only the LOW check is on.
+// [VERIFY] the divider orientation; if the LDR is on the GND side, a broken
+// LDR reads ~1023: enable the HIGH check and disable the LOW check.
+constexpr bool     LDR_FAULT_DETECT_LOW   = true;
+constexpr bool     LDR_FAULT_DETECT_HIGH  = false;
+constexpr uint16_t LDR_FAULT_LOW_RAW      = 3;     // reading <= this = rail
+constexpr uint16_t LDR_FAULT_HIGH_RAW     = 1020;  // reading >= this = rail
+constexpr uint16_t LDR_FAULT_OTHER_LIT_RAW = 200;  // "clearly lit" neighbour
+constexpr uint8_t  LDR_FAULT_PERSIST_SAMPLES = 20; // 20 x 50 ms = 1 s
 
 // ---------------------------------------------------------------------------
 // INA219 power sensors  [PROVISIONAL]

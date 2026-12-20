@@ -46,10 +46,11 @@ bool DualAxisTracker::begin(ModuleMode requested) {
 bool DualAxisTracker::computeAxisErrors(const LightState& light,
                                         int16_t& panErrPct,
                                         int16_t& tiltErrPct) {
-  const uint32_t tl = light.raw[0];  // top-left
-  const uint32_t tr = light.raw[1];  // top-right
-  const uint32_t bl = light.raw[2];  // bottom-left
-  const uint32_t br = light.raw[3];  // bottom-right
+  // Uses the moving-average values (LightSensors), not the raw samples.
+  const uint32_t tl = light.filtered[0];  // top-left
+  const uint32_t tr = light.filtered[1];  // top-right
+  const uint32_t bl = light.filtered[2];  // bottom-left
+  const uint32_t br = light.filtered[3];  // bottom-right
 
   const uint32_t total = tl + tr + bl + br;
   if (total < Config::TRACK_MIN_TOTAL_LIGHT) {
@@ -98,8 +99,12 @@ void DualAxisTracker::update(const LightState& light, TrackingState& out,
 
   int16_t panErr  = 0;
   int16_t tiltErr = 0;
-  if (!light.valid || !computeAxisErrors(light, panErr, tiltErr)) {
-    // No usable light data: hold position, restart timing next time.
+  if (!light.valid || light.faultMask != 0 ||
+      !computeAxisErrors(light, panErr, tiltErr)) {
+    // No usable light data (missing, a stuck LDR, or too dark): hold
+    // position, clear PID memory, restart timing next time.
+    panPid_.reset();
+    tiltPid_.reset();
     out.errorValid = false;
     hasLastUpdate_ = false;
     publish(out);

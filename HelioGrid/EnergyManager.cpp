@@ -59,11 +59,19 @@ void EnergyManager::update(const PowerState& power,
   out.timestampMs = nowMs;
 
   if (!battery.voltageValid || battery.level == BatteryLevel::Unknown) {
-    // Without a battery measurement no decision is made.
+    // Without a battery measurement no decision is made. LoadControl and
+    // SourceControl then apply the safe state (loads OFF, relay at rest),
+    // so the published commands say exactly that: telemetry and display
+    // must never show "SOLAR" while the relay is really at rest.
     out.criticalLoadCommand  = OutputCommand::Off;
     out.secondaryLoadCommand = OutputCommand::Off;
-    out.sourceCommand        = decideSource(power, nowMs);
-    out.commandsValid        = false;
+    if (source_ != SourceSelect::Rest) {
+      source_       = SourceSelect::Rest;  // the relay really went to rest
+      lastSwitchMs_ = nowMs;               // restart the relay lock-out
+      hasSwitched_  = true;
+    }
+    out.sourceCommand = SourceSelect::Rest;
+    out.commandsValid = false;
     return;
   }
 

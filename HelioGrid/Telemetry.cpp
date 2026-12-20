@@ -31,12 +31,15 @@ Telemetry::Telemetry() : rxLen_(0), rxOverflow_(false) { rx_[0] = '\0'; }
 
 bool Telemetry::begin(bool enabled) {
   status_.mode = enabled ? ModuleMode::Hardware : ModuleMode::Disabled;
+  // FIX: mark the module ready BEFORE sending the start-up header.
+  // sendHeader() checks status_.active(), so with the old order the header
+  // was silently skipped at boot and the PC never received it.
+  status_.initialized = enabled;
   if (enabled) {
     Serial.begin(Config::UART_BAUD_RATE);
     Serial.println(F("# HelioGrid started"));
     sendHeader();
   }
-  status_.initialized = enabled;
   return enabled;
 }
 
@@ -127,8 +130,11 @@ void Telemetry::handleCommand(const SystemState& state) {
     sendStatus(state);
   } else if (strcmp_P(rx_, PSTR("HEADER")) == 0) {
     sendHeader();
+  } else if (strcmp_P(rx_, PSTR("FAULTS")) == 0) {
+    Serial.print(F("#FAULTS,"));
+    Serial.println(state.status.faultFlags);
   } else if (strcmp_P(rx_, PSTR("HELP")) == 0) {
-    Serial.println(F("# commands: PING STATUS HEADER HELP"));
+    Serial.println(F("# commands: PING STATUS HEADER FAULTS HELP"));
   } else {
     Serial.println(F("ERR unknown command"));
   }

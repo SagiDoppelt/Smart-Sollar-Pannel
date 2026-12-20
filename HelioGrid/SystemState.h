@@ -33,10 +33,13 @@ struct ModuleStatus {
 // Light sensors (measured)
 // ---------------------------------------------------------------------------
 struct LightState {
-  uint16_t raw[Config::LDR_COUNT] = {};  ///< ADC counts; only if valid
+  uint16_t raw[Config::LDR_COUNT] = {};       ///< ADC counts; only if valid
+  uint16_t filtered[Config::LDR_COUNT] = {};  ///< moving average of raw[]
   bool     valid       = false;
-  uint32_t timestampMs = 0;              ///< millis() of last valid sample
-  // TODO: Add filtered values once filtering is designed.
+  /// Bit i set = LDR i looks stuck (see Config LDR_FAULT_*). raw[] is still
+  /// a real measurement, but the tracker must not use it while non-zero.
+  uint8_t  faultMask   = 0;
+  uint32_t timestampMs = 0;                   ///< millis() of last valid sample
 };
 
 // ---------------------------------------------------------------------------
@@ -131,6 +134,16 @@ struct EnergyState {
 // ---------------------------------------------------------------------------
 // System status
 // ---------------------------------------------------------------------------
+/// Bits of SystemStatus::faultFlags. Reported by the FAULTS command.
+/// A bit is set while the condition is present and cleared when it is gone.
+enum FaultBit : uint16_t {
+  FAULT_LDR_STUCK      = 1u << 0,  ///< an LDR looks stuck at an ADC rail
+  FAULT_SOLAR_SENSOR   = 1u << 1,  ///< solar INA219 gives no valid data
+  FAULT_LOAD_SENSOR    = 1u << 2,  ///< load INA219 gives no valid data
+  FAULT_BATTERY_UNKNOWN = 1u << 3, ///< no battery voltage -> loads forced OFF
+  FAULT_DISPLAY        = 1u << 4   ///< last OLED write was not acknowledged
+};
+
 struct SystemStatus {
   ModuleStatus lightSensors;
   ModuleStatus panServo;
@@ -146,7 +159,7 @@ struct SystemStatus {
 
   bool     hardwareAccessEnabled = false;
   uint32_t uptimeMs              = 0;
-  uint16_t faultFlags            = 0;  // TODO: Define fault bit meanings.
+  uint16_t faultFlags            = 0;  ///< FaultBit values, rebuilt every loop
 };
 
 // ---------------------------------------------------------------------------

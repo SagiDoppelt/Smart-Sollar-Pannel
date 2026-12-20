@@ -61,6 +61,24 @@ static PeriodicTask energyTask(Config::INTERVAL_ENERGY_MS);
 static PeriodicTask displayTask(Config::INTERVAL_DISPLAY_MS);
 static PeriodicTask telemetryTask(Config::INTERVAL_TELEMETRY_MS);
 
+// ---------------------------------------------------------------------------
+// Fault flags: rebuilt from the current module data every loop, so a flag
+// clears by itself when the problem goes away.
+// ---------------------------------------------------------------------------
+static uint16_t computeFaultFlags() {
+  uint16_t f = 0;
+  if (gState.light.faultMask != 0) f |= FAULT_LDR_STUCK;
+  if (powerSensors.status().active()) {
+    if (!gState.power.solar.valid) f |= FAULT_SOLAR_SENSOR;
+    if (!gState.power.load.valid)  f |= FAULT_LOAD_SENSOR;
+  }
+  if (batteryMonitor.status().active() && !gState.battery.voltageValid) {
+    f |= FAULT_BATTERY_UNKNOWN;
+  }
+  if (display.status().active() && !display.lastWriteOk()) f |= FAULT_DISPLAY;
+  return f;
+}
+
 void setup() {
   gState.status.hardwareAccessEnabled = Config::HARDWARE_ACCESS_ENABLED;
 
@@ -136,6 +154,8 @@ void loop() {
     loadControl.apply(gState.energy);
     sourceControl.apply(gState.energy);
   }
+
+  gState.status.faultFlags = computeFaultFlags();
 
   if (displayTask.isDue(now) && display.status().active()) {
     display.update(gState, now);

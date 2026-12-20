@@ -28,6 +28,9 @@ class Display {
 
   const ModuleStatus& status() const;
 
+  /// False when the last OLED write was not acknowledged (I2C problem).
+  bool lastWriteOk() const;
+
  private:
   static constexpr uint8_t CHARS_PER_LINE = 21;  // 21 * 6 px = 126 px
 
@@ -37,6 +40,7 @@ class Display {
 
   ModuleStatus status_;
   uint8_t      nextLine_;
+  bool         lastWriteOk_;
 };
 
 #endif  // HELIOGRID_DISPLAY_H

@@ -39,13 +39,29 @@ bool readRegister(uint8_t address, uint8_t reg, uint16_t& value) {
 void fillMock(PowerChannel& ch, int32_t mV, int32_t mA, uint32_t nowMs) {
   ch.busVoltage_mV = mV;
   ch.current_mA    = mA;
-  ch.power_mW      = mV * mA / 1000;
+  // Like the INA219 power register: magnitude only (never negative).
+  const int32_t p  = mV * mA / 1000;
+  ch.power_mW      = (p < 0) ? -p : p;
   ch.valid         = true;
   ch.timestampMs   = nowMs;
 }
 }  // namespace
 
-PowerSensors::PowerSensors() : solarPresent_(false), loadPresent_(false) {}
+PowerSensors::PowerSensors()
+    : solarPresent_(false), loadPresent_(false),
+      mockSolar_{Config::MOCK_SOLAR_MV, Config::MOCK_SOLAR_MA, true},
+      mockLoad_{Config::MOCK_LOAD_MV, Config::MOCK_LOAD_MA, true} {}
+
+void PowerSensors::setMockReading(bool solarChannel, int32_t mV, int32_t mA,
+                                  bool valid) {
+  MockChannel& m = solarChannel ? mockSolar_ : mockLoad_;
+  m.mV    = mV;
+  m.mA    = mA;
+  m.valid = valid;
+}
+
+bool PowerSensors::solarPresent() const { return solarPresent_; }
+bool PowerSensors::loadPresent() const { return loadPresent_; }
 
 bool PowerSensors::begin(ModuleMode requested) {
   status_.mode = Config::resolveMode(requested);
@@ -110,8 +126,16 @@ void PowerSensors::update(PowerState& out, uint32_t nowMs) {
   }
 
   if (status_.mode == ModuleMode::Mock) {
-    fillMock(out.solar, Config::MOCK_SOLAR_MV, Config::MOCK_SOLAR_MA, nowMs);
-    fillMock(out.load, Config::MOCK_LOAD_MV, Config::MOCK_LOAD_MA, nowMs);
+    if (mockSolar_.valid) {
+      fillMock(out.solar, mockSolar_.mV, mockSolar_.mA, nowMs);
+    } else {
+      out.solar.valid = false;
+    }
+    if (mockLoad_.valid) {
+      fillMock(out.load, mockLoad_.mV, mockLoad_.mA, nowMs);
+    } else {
+      out.load.valid = false;
+    }
     return;
   }
 

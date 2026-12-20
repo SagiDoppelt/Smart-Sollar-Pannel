@@ -3,12 +3,14 @@
  * @brief   Dual-axis (pan/tilt) solar tracking coordinator.
  *
  * Each update:
- *   1. Splits the 4 LDR readings into left/right and top/bottom halves.
+ *   1. Splits the 4 filtered LDR readings into left/right and top/bottom
+ *      halves.
  *   2. Axis error [%] = (sideA - sideB) * 100 / total light.
  *   3. Each axis PID turns its error into an angle step [deg].
  *   4. The new angle is clamped and sent to the servo (only physically
  *      moves when the servo runs in Hardware mode).
- * It holds position when light data is invalid or it is too dark.
+ * It holds position (and clears PID memory, so no integral is carried
+ * over) when light data is invalid, an LDR looks stuck, or it is too dark.
  */
 #ifndef HELIOGRID_DUAL_AXIS_TRACKER_H
 #define HELIOGRID_DUAL_AXIS_TRACKER_H

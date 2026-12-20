@@ -10,7 +10,10 @@
  *   PING   -> PONG
  *   STATUS -> send one status line now
  *   HEADER -> send the header line
+ *   FAULTS -> "#FAULTS,<faultFlags as decimal>" (see FaultBit)
  *   HELP   -> list commands
+ * Replies that are not telemetry start with '#', "PONG" or "ERR", so the
+ * PC application never mistakes them for data.
  */
 #ifndef HELIOGRID_TELEMETRY_H
 #define HELIOGRID_TELEMETRY_H
