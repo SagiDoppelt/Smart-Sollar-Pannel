@@ -101,6 +101,8 @@ Keys: `q` quit, `p` PING, `s` STATUS, `h` HEADER.
 | `--gui` | raylib window (only in `heliogrid_gui.exe`) |
 | `--quiet` | no dashboard, summary at the end only |
 | `--duration S` | stop after S seconds |
+| `--replay PATH` | read telemetry lines from a text file (a capture or simulator output) instead of the port; marked SIMULATED |
+| `--fast` | with `--replay`: no pacing, stop at end of file |
 
 Opening the COM port usually **resets the Uno** (DTR). The program detects
 the restart, so this is harmless; it shows up as "restarts 1".
@@ -149,13 +151,24 @@ apart so the console build never needs raylib.
 
 ## Tests
 
-`make test` runs 36 test functions (354 checks): receive buffer, line
+`make test` runs 41 test functions (398 checks; 5 functions for the
+replay transport, link states, reconnect timing and dashboard data were added
+in the V&V work): receive buffer, line
 assembler, history buffer, protocol, parser (valid, missing, and more than 25 kinds of
 invalid input), data manager (sequence, wraparound, restart, gap, link
 state), CSV logger, energy analysis, PID analysis, application options and
 initialisation, and integration tests that run the simulator through the
 whole pipeline for 10 simulated minutes (fragmented lines, corrupted lines,
 a restart, a sensor dropout, darkness, load shedding, source switching).
+
+Replay example, using a file from the firmware-in-the-loop simulator:
+
+```powershell
+.\build\heliogrid.exe --replay ..\Simulator_and_Tests\results\sim\high_sun_telemetry.txt --speed 10
+```
+
+The whole system test suite (firmware, link, simulator, integration, PID) is
+`..\Simulator_and_Tests\run_all_tests.ps1`.
 
 ## Assumptions and limitations
 

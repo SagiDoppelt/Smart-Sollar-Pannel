@@ -1,10 +1,14 @@
 # HelioGrid PC software - build with MSYS2 MinGW (UCRT64) GCC.
 #
-#   mingw32-make            console program   -> build/heliogrid.exe
-#   mingw32-make test       build and run all unit + integration tests
-#   mingw32-make gui        program with the raylib window (needs raylib)
-#   mingw32-make sim        build, then run 60 s in simulation mode
-#   mingw32-make clean
+#   make            console program   -> build/heliogrid.exe
+#   make test       build and run all unit + integration tests
+#   make gui        program with the raylib window (needs raylib)
+#   make sim        build, then run 60 s in simulation mode
+#   make clean
+#
+# Use the MSYS2 "make" (C:\msys64\usr\bin), run from PowerShell or cmd.
+# mingw32-make fails on folders with Hebrew letters; running MSYS2 make from
+# Git Bash loses the TMP variable (gcc then cannot create temporary files).
 #
 # Each program is built with ONE gcc command from all its sources. For a
 # project of this size that takes about a second, and it keeps the Makefile
@@ -28,7 +32,8 @@ HEADERS := include/config.h include/system_state.h include/serial.h include/plat
            include/application.h include/dashboard.h include/simulator.h
 
 TEST_SRC := tests/test_main.c tests/test_buffer.c tests/test_protocol_parser.c \
-            tests/test_data.c tests/test_analysis.c tests/test_app.c
+            tests/test_data.c tests/test_analysis.c tests/test_app.c \
+            tests/test_transport.c
 
 APP      := build/heliogrid.exe
 APP_GUI  := build/heliogrid_gui.exe

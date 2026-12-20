@@ -1,5 +1,8 @@
 # HelioGrid telemetry protocol
 
+> The verified, up-to-date contract (with test references) is
+> [../../COMMUNICATION_PROTOCOL.md](../../COMMUNICATION_PROTOCOL.md).
+
 This is the contract between the Arduino firmware (`HelioGrid/Telemetry.cpp`)
 and the PC software (`protocol.c`, `parser.c`). It was written by reading the
 firmware source; **real hardware communication has not been tested yet**.
@@ -36,7 +39,8 @@ which the PC uses to check that both sides agree on the field list.
 ## Commands (PC to firmware)
 
 `PING` → `PONG`, `STATUS` → one telemetry line now, `HEADER` → the header
-line, `HELP` → list of commands. Each command ends with `\n`. The PC sends
+line, `FAULTS` → `#FAULTS,<n>` (fault bit mask, a `#` comment line for the
+PC), `HELP` → list of commands. Each command ends with `\n`. The PC sends
 `HEADER` after opening the port.
 
 ## Version 1 telemetry line (current firmware)

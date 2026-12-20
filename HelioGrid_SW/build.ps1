@@ -18,7 +18,8 @@ $lib = @("src/serial.c", "src/platform.c", "src/protocol.c", "src/parser.c",
          "src/energy_analysis.c", "src/pid_analysis.c", "src/application.c",
          "src/dashboard.c", "src/simulator.c")
 $tests = @("tests/test_main.c", "tests/test_buffer.c", "tests/test_protocol_parser.c",
-           "tests/test_data.c", "tests/test_analysis.c", "tests/test_app.c")
+           "tests/test_data.c", "tests/test_analysis.c", "tests/test_app.c",
+           "tests/test_transport.c")
 
 New-Item -ItemType Directory -Force build | Out-Null
 

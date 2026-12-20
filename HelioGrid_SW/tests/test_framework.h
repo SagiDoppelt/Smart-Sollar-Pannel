@@ -47,6 +47,7 @@ void run_protocol_parser_tests(void);
 void run_data_tests(void);
 void run_analysis_tests(void);
 void run_application_tests(void);
+void run_transport_tests(void);
 
 /* A valid firmware (v1) line used by several test files. */
 #define VALID_V1_LINE \

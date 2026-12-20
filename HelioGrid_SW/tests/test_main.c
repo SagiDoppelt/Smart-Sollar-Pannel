@@ -22,6 +22,7 @@ int main(void)
     printf("[data manager + logger]\n"); run_data_tests();
     printf("[energy + PID analysis]\n"); run_analysis_tests();
     printf("[application + integration]\n"); run_application_tests();
+    printf("[replay transport, link, dashboard]\n"); run_transport_tests();
 
     printf("\n%d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

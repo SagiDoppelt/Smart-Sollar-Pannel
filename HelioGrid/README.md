@@ -101,7 +101,13 @@ Header line, then one line per second. Missing values are `NA`, never 0.
 HG,3000,512,512,512,512,0,0,90,90,0,6000,150,900,3700,100,370,3700,NORM,ON,ON,SOLAR,1,0
 ```
 
-Commands (end with newline): `PING`, `STATUS`, `HEADER`, `HELP`.
+Commands (end with newline): `PING`, `STATUS`, `HEADER`, `FAULTS`, `HELP`.
+`FAULTS` answers `#FAULTS,<n>`, where `<n>` is the fault bit mask
+(1 stuck LDR, 2 solar sensor, 4 load sensor, 8 battery unknown, 16 display).
+The full contract is in [../COMMUNICATION_PROTOCOL.md](../COMMUNICATION_PROTOCOL.md).
+
+The header is printed at every boot (this was broken before the V&V work:
+`Telemetry::begin` set `initialized` after trying to send it).
 
 ## Libraries
 
@@ -128,10 +134,27 @@ SRAM (no 1 KB OLED framebuffer).
    `TILT_DIRECTION` if the head moves away from the light.
 5. Enable one module at a time, then tune the `[PROVISIONAL]` values.
 
+## LDR filtering and fault flags
+
+`LightSensors` keeps a moving average of `LDR_FILTER_WINDOW` samples per
+channel (`light.filtered`); the tracker uses the filtered values. A channel
+that reads near 0 for `LDR_FAULT_PERSIST_SAMPLES` samples in a row while
+another LDR is lit is marked stuck in `light.faultMask`, and the tracker then
+holds still. All thresholds are `[PROVISIONAL]`. `HelioGrid.ino` collects
+module faults into `status.faultFlags` every loop.
+
+## Tests without hardware
+
+Host unit tests, FW-PC link tests, a firmware-in-the-loop simulator and a PID
+simulation are in `../Simulator_and_Tests`; run
+`../Simulator_and_Tests/run_all_tests.ps1`. See `../TEST_PLAN.md` and
+`../HARDWARE_INTEGRATION_PLAN.md`.
+
 ## Remaining TODO
 
 - Tune all `[PROVISIONAL]` values on the hardware.
 - Watchdog once worst-case loop time is measured.
 - Detect INA219 power-on reset (lost calibration) if seen in tests.
 - Display: retry init after repeated I2C failures.
-- Optional: LDR filtering, charger status signals, more PC commands.
+- Optional: charger status signals, more PC commands.
+- See `../REMAINING_TASKS.md` for the full list.

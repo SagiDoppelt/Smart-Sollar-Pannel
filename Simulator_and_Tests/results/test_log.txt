@@ -1,0 +1,646 @@
+﻿HelioGrid no-hardware test run  2026-12-20 14:32:36
+=== 1. Firmware compilation for Arduino Uno ===
+Sketch uses 17538 bytes (54%) of program storage space. Maximum is 32256 bytes.
+Global variables use 918 bytes (44%) of dynamic memory, leaving 1130 bytes for local variables. Maximum is 2048 bytes.
+>>> 1 FW compile (Uno) : PASS  0 warnings; Sketch uses 17538 bytes (54%) of program storage space. Maximum is 32256 bytes. / Global variables use 918 bytes (44%) of dynamic memory, leaving 1130 bytes for local variables. Maximum is 2048 bytes.
+
+>>> 1b Test override blocked on Uno : PASS  #error stops the build as intended
+
+=== 2. Firmware strict warnings (host g++, report only) ===
+HelioGrid\Display.cpp:167:18: warning: useless cast to type 'long unsigned int' [-Wuseless-cast]
+HelioGrid\EnergyManager.cpp:42:7: warning: useless cast to type 'uint32_t' {aka 'unsigned int'} [-Wuseless-cast]
+HelioGrid\PowerSensors.cpp:99:22: warning: useless cast to type 'int32_t' {aka 'int'} [-Wuseless-cast]
+HelioGrid\Scheduler.cpp:14:7: warning: useless cast to type 'uint32_t' {aka 'unsigned int'} [-Wuseless-cast]
+>>> 2 FW strict warnings : INFO  4 warnings with -Wconversion/-Wsign-conversion/-Wold-style-cast (see log)
+
+=== 3. PC software build + unit/integration tests ===
+HelioGrid PC software - unit and integration tests
+[buffers]
+  test_rx_starts_empty                             ok
+  test_rx_fifo_order                               ok
+  test_rx_wraparound                               ok
+  test_rx_overflow_is_safe                         ok
+  test_assembler_basic_and_crlf                    ok
+  test_assembler_multiple_and_fragmented           ok
+  test_assembler_too_long                          ok
+  test_history_order_and_overwrite                 ok
+[protocol + parser]
+  test_classify                                    ok
+  test_header_and_commands                         ok
+  test_parse_valid_v1                              ok
+  test_parse_missing_measurements                  ok
+  test_parse_rejects_bad_input                     ok
+  test_parse_failure_keeps_output                  ok
+  test_format_roundtrip_v1_and_v2                  ok
+  test_format_invalid_becomes_na                   ok
+[data manager + logger]
+  test_dm_sequence_and_timeline                    ok
+  test_dm_restart_wrap_gap                         ok
+  test_dm_link_and_counters                        ok
+  test_logger_create_append_refuse                 ok
+  test_logger_summary_and_default_path             ok
+[energy + PID analysis]
+  test_energy_constant_power_one_hour              ok
+  test_energy_trapezoid_uses_real_dt               ok
+  test_energy_skips_gaps_restarts_missing          ok
+  test_energy_durations_and_switches               ok
+  test_energy_baseline_comparison                  ok
+  test_pid_error_metrics                           ok
+  test_pid_settling_time                           ok
+  test_pid_command_activity_and_invalid            ok
+[application + integration]
+  test_args                                        ok
+
+HelioGrid session (SIMULATED)
+  valid samples 0, rejected lines 0, device restarts 0
+  solar energy 0.000 mWh, load energy 0.000 mWh, balance +0.000 mWh
+
+HelioGrid session 
+  valid samples 0, rejected lines 0, device restarts 0
+  solar energy 0.000 mWh, load energy 0.000 mWh, balance +0.000 mWh
+  last error: COM250: cannot open port (missing or in use) (Windows error 2)
+  test_app_init_and_errors                         ok
+  test_pipeline_fragmented_and_multiple            ok
+  test_pipeline_bad_line_keeps_state               ok
+
+HelioGrid session (SIMULATED)
+  valid samples 577, rejected lines 19, device restarts 1
+  solar energy 150.051 mWh, load energy 86.243 mWh, balance +63.808 mWh
+  last error: rejected line: wrong field count
+  CSV: data/test_integration.csv (577 rows, 0 write errors)
+Summary written to data/test_integration_summary.csv
+  test_integration_full_scenario                   ok
+  test_integration_extended_format_and_commands    ok
+  test_integration_deterministic                   ok
+[replay transport, link, dashboard]
+  test_replay_options                              ok
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 20, rejected lines 1, device restarts 0
+  solar energy 4.750 mWh, load energy 1.953 mWh, balance +2.797 mWh
+  last error: rejected line: wrong field count
+  test_replay_fast_whole_file                      ok
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 20, rejected lines 1, device restarts 0
+  solar energy 4.750 mWh, load energy 1.953 mWh, balance +2.797 mWh
+  last error: rejected line: wrong field count
+  test_replay_paced_link_states                    ok
+
+HelioGrid session 
+  valid samples 0, rejected lines 0, device restarts 0
+  solar energy 0.000 mWh, load energy 0.000 mWh, balance +0.000 mWh
+  last error: COM251: cannot open port (missing or in use) (Windows error 2)
+
+HelioGrid session 
+  valid samples 0, rejected lines 0, device restarts 0
+  solar energy 0.000 mWh, load energy 0.000 mWh, balance +0.000 mWh
+  last error: COM251: cannot open port (missing or in use) (Windows error 2)
+  test_reconnect_timing                            ok
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 2, rejected lines 0, device restarts 0
+  solar energy 0.000 mWh, load energy 0.000 mWh, balance +0.000 mWh
+  test_dashboard_mock_data                         ok
+
+398 checks, 0 failed
+>>> 3 SW build + tests : PASS  398 checks, 0 failed
+
+=== 4. Firmware unit tests (real firmware + mocks) ===
+In file included from mocks/Arduino.h:23,
+                 from HelioGrid\Config.h:19,
+                 from HelioGrid\SystemState.h:17,
+                 from HelioGrid\Display.h:17,
+                 from HelioGrid\Display.cpp:5:
+HelioGrid\Display.cpp: In member function 'void Display::formatLine(uint8_t, const SystemState&, char*) const':
+HelioGrid\Display.cpp:191:34: warning: 'mA' directive output may be truncated writing 2 bytes into a region of size between 0 and 14 [-Wformat-truncation=]
+  191 |       snprintf_P(buf, size, PSTR("Load %smV %smA"), a, b);
+mocks/avr/pgmspace.h:15:18: note: in definition of macro 'PSTR'
+   15 | #define PSTR(s) (s)
+      |                  ^
+HelioGrid\Display.cpp:191:17: note: 'snprintf' output between 11 and 25 bytes into a destination of size 22
+  191 |       snprintf_P(buf, size, PSTR("Load %smV %smA"), a, b);
+HelioGrid\Display.cpp:186:34: warning: 'mA' directive output may be truncated writing 2 bytes into a region of size between 1 and 15 [-Wformat-truncation=]
+  186 |       snprintf_P(buf, size, PSTR("Sol %smV %smA"), a, b);
+mocks/avr/pgmspace.h:15:18: note: in definition of macro 'PSTR'
+   15 | #define PSTR(s) (s)
+      |                  ^
+HelioGrid\Display.cpp:186:17: note: 'snprintf' output between 10 and 24 bytes into a destination of size 22
+  186 |       snprintf_P(buf, size, PSTR("Sol %smV %smA"), a, b);
+HelioGrid\Display.cpp:181:34: warning: '%s' directive output may be truncated writing up to 7 bytes into a region of size between 3 and 17 [-Wformat-truncation=]
+  181 |       snprintf_P(buf, size, PSTR("P%s e%s T%s e%s"), a, b, c, d);
+      |                                                            ~
+mocks/avr/pgmspace.h:15:18: note: in definition of macro 'PSTR'
+   15 | #define PSTR(s) (s)
+      |                  ^
+HelioGrid\Display.cpp:181:17: note: 'snprintf' output between 8 and 36 bytes into a destination of size 22
+  181 |       snprintf_P(buf, size, PSTR("P%s e%s T%s e%s"), a, b, c, d);
+HelioGrid\Display.cpp:174:34: warning: '%s' directive output may be truncated writing up to 7 bytes into a region of size between 4 and 18 [-Wformat-truncation=]
+  174 |       snprintf_P(buf, size, PSTR("L %s %s %s %s"), a, b, c, d);
+      |                                                          ~
+mocks/avr/pgmspace.h:15:18: note: in definition of macro 'PSTR'
+   15 | #define PSTR(s) (s)
+      |                  ^
+HelioGrid\Display.cpp:174:17: note: 'snprintf' output between 6 and 34 bytes into a destination of size 22
+  174 |       snprintf_P(buf, size, PSTR("L %s %s %s %s"), a, b, c, d);
+HelioGrid FIRMWARE unit tests (real firmware code on the PC, mocked hardware)
+
+  FW-01   PASS | in: 4 simulated LDR values (HW via analogRead A0-A3, Mock, Disabled)
+          | expected: values in channel order, clamped to 0..1023, invalid when disabled | checks: 14
+  FW-02   PASS | in: LDR sample sequences (fill, overflow, 1000 wraps, step, noise)
+          | expected: moving average over 4 samples, rounded, no drift/overflow | checks: 17
+  FW-03   PASS | in: LDR quadrant patterns
+          | expected: pan/tilt error % with correct sign and range | checks: 24
+  FW-04   PASS | in: total light 199 / 200 / 0, invalid data
+          | expected: dark below 200: errors invalid, position held | checks: 9
+  FW-05   PASS | in: P, I, D, PID with known gains/dt; bad config
+          | expected: output = textbook formula; unconfigured/dt=0 refused | checks: 17
+  FW-06   PASS | in: saturating error for 10 s, then reversal; extreme input
+          | expected: output clamped to +-2; leaves saturation in < 2 s | checks: 207
+  FW-07   PASS | in: errors 2/3 %; +-2 % noise for 10 s
+          | expected: |e|<3 -> 0; servo command never changes | checks: 8
+  FW-08   PASS | in: angles 0/255; tracker pushed to both ends
+          | expected: clamped to 10..170; max 2 deg per update | checks: 14
+  FW-09   PASS | in: PeriodicTask at/just before interval; millis() wrap
+          | expected: due exactly at interval, correct across 2^32 wrap | checks: 13
+  FW-10   PASS | in: fake INA219 registers (normal, max, negative, OVF); mock injection
+          | expected: correct mV/mA/mW; OVF -> invalid; calibration written | checks: 27
+  FW-11   PASS | in: battery voltages around every threshold, both directions
+          | expected: bands Critical/Low/Normal/Full, +100 mV hysteresis rising | checks: 25
+  FW-12   PASS | in: battery discharge + recharge sequence; load pins
+          | expected: secondary shed at Low, all at Critical; hysteresis; pins follow | checks: 39
+  FW-13   PASS | in: solar surplus sequence; sensor loss; battery unknown
+          | expected: switch >500/<100 mW, 10 s lock-out, fallback; Rest when undecided | checks: 20
+  FW-14   PASS | in: INA219 absent/appears/lost; LDR stuck; OLED missing
+          | expected: invalid not stale; re-probe; loads OFF; fault after 1 s; no crash | checks: 29
+          worst-case telemetry line length: 117 chars
+  FW-15   PASS | in: telemetry for empty/full/extreme state; commands
+          | expected: 24 fields, NA for missing, CRLF, matches header; command replies | checks: 45
+  FW-16   PASS | in: fast oscillating battery, surplus, light validity, sun
+          | expected: no chatter: hysteresis, relay lock-out, bounded steps | checks: 6
+
+Firmware unit tests: 16 cases, 0 failed; 514 checks, 0 failed
+>>> 4 FW unit tests : PASS  Firmware unit tests: 16 cases, 0 failed; 514 checks, 0 failed
+
+=== 5. FW <-> SW link tests ===
+HelioGrid FW <-> SW link tests (real firmware Telemetry -> real PC parser)
+
+  LINK-01 PASS | in: firmware Config.h vs PC config.h constants
+          | expected: baud 115200, interval 1000 ms, dead band 3 %, 4 LDRs equal | checks: 4
+  LINK-02 PASS | in: firmware boot output
+          | expected: comment + header; PC header check passes | checks: 4
+  LINK-03 PASS | in: power-on state and extreme full state
+          | expected: PC parses OK, values identical | checks: 6
+  LINK-04 PASS | in: 20000 random firmware states
+          | expected: every line parses, every value identical | checks: 1
+  LINK-05 PASS | in: PING/FAULTS/HELP/unknown/STATUS replies; PC commands
+          | expected: classified PONG/comment/ERR/telemetry; every PC command understood | checks: 18
+  LINK-06 PASS | in: firmware bytes (CRLF) fed 1 byte at a time into PC pipeline
+          | expected: 10 samples, 0 rejects, header OK, Mock flag, energy 2.25 mWh | checks: 9
+  LINK-07 PASS | in: every truncated prefix of a firmware line
+          | expected: all rejected | checks: 1
+      corrupted lines: 4809, accepted: 272 (of which digit->digit: 268)
+  LINK-08 PASS | in: 5000 lines with one random character corrupted
+          | expected: most rejected; undetectable ones counted | checks: 1
+
+FW-SW link tests: 8 cases, 0 failed; 44 checks, 0 failed
+>>> 5 FW-SW link tests : PASS  FW-SW link tests: 8 cases, 0 failed; 44 checks, 0 failed
+
+=== 6. System simulator (real firmware loop + plant model) ===
+In file included from mocks/Arduino.h:23,
+                 from HelioGrid\Config.h:19,
+                 from HelioGrid\SystemState.h:17,
+                 from HelioGrid\Display.h:17,
+                 from HelioGrid\Display.cpp:5:
+HelioGrid\Display.cpp: In member function 'void Display::formatLine(uint8_t, const SystemState&, char*) const':
+HelioGrid\Display.cpp:191:34: warning: 'mA' directive output may be truncated writing 2 bytes into a region of size between 0 and 14 [-Wformat-truncation=]
+  191 |       snprintf_P(buf, size, PSTR("Load %smV %smA"), a, b);
+mocks/avr/pgmspace.h:15:18: note: in definition of macro 'PSTR'
+   15 | #define PSTR(s) (s)
+      |                  ^
+HelioGrid\Display.cpp:191:17: note: 'snprintf' output between 11 and 25 bytes into a destination of size 22
+  191 |       snprintf_P(buf, size, PSTR("Load %smV %smA"), a, b);
+HelioGrid\Display.cpp:186:34: warning: 'mA' directive output may be truncated writing 2 bytes into a region of size between 1 and 15 [-Wformat-truncation=]
+  186 |       snprintf_P(buf, size, PSTR("Sol %smV %smA"), a, b);
+mocks/avr/pgmspace.h:15:18: note: in definition of macro 'PSTR'
+   15 | #define PSTR(s) (s)
+      |                  ^
+HelioGrid\Display.cpp:186:17: note: 'snprintf' output between 10 and 24 bytes into a destination of size 22
+  186 |       snprintf_P(buf, size, PSTR("Sol %smV %smA"), a, b);
+HelioGrid\Display.cpp:181:34: warning: '%s' directive output may be truncated writing up to 7 bytes into a region of size between 3 and 17 [-Wformat-truncation=]
+  181 |       snprintf_P(buf, size, PSTR("P%s e%s T%s e%s"), a, b, c, d);
+      |                                                            ~
+mocks/avr/pgmspace.h:15:18: note: in definition of macro 'PSTR'
+   15 | #define PSTR(s) (s)
+      |                  ^
+HelioGrid\Display.cpp:181:17: note: 'snprintf' output between 8 and 36 bytes into a destination of size 22
+  181 |       snprintf_P(buf, size, PSTR("P%s e%s T%s e%s"), a, b, c, d);
+HelioGrid\Display.cpp:174:34: warning: '%s' directive output may be truncated writing up to 7 bytes into a region of size between 4 and 18 [-Wformat-truncation=]
+  174 |       snprintf_P(buf, size, PSTR("L %s %s %s %s"), a, b, c, d);
+      |                                                          ~
+mocks/avr/pgmspace.h:15:18: note: in definition of macro 'PSTR'
+   15 | #define PSTR(s) (s)
+      |                  ^
+HelioGrid\Display.cpp:174:17: note: 'snprintf' output between 6 and 34 bytes into a destination of size 22
+  174 |       snprintf_P(buf, size, PSTR("L %s %s %s %s"), a, b, c, d);
+HelioGrid system simulator - REAL firmware (setup/loop) + plant model
+SIMULATION ONLY: results say nothing about the real hardware.
+
+  SIM high_sun          PASS | full sun, slow sun motion (120 s simulated)
+        [ok] pointing error <= 3.5 deg (dead band) in >= 95% of samples after warm-up
+        [ok] mean solar power >= 97% of aligned maximum
+        telemetry lines delivered 120, corrupted 0, dropped 0, restarts 0
+  SIM low_sun           PASS | 30% sun intensity (60 s simulated)
+        [ok] still tracks at 30% sun (within 3.5 deg >= 95%)
+        [ok] not classified as dark
+        telemetry lines delivered 60, corrupted 0, dropped 0, restarts 0
+  SIM move_horizontal   PASS | 40 deg horizontal step of the light source (30 s simulated)
+        [ok] pan settles within 3.5 deg in < 6 s after a 40 deg step
+        [ok] tilt stays put during a pure pan move
+        measured settling time: 1.80 s
+        telemetry lines delivered 30, corrupted 0, dropped 0, restarts 0
+  SIM move_vertical     PASS | 40 deg vertical step of the light source (30 s simulated)
+        [ok] tilt settles within 3.5 deg in < 6 s after a 40 deg step
+        [ok] pan stays put during a pure tilt move
+        measured settling time: 1.80 s
+        telemetry lines delivered 30, corrupted 0, dropped 0, restarts 0
+  SIM move_both         PASS | light moving on both axes (~4 deg/s) (90 s simulated)
+        [ok] max pointing error < 8 deg while the sun moves ~4 deg/s on both axes
+        [ok] aligned (<= 3.5 deg) >= 70% of the time
+        telemetry lines delivered 90, corrupted 0, dropped 0, restarts 0
+  SIM ldr_noise         PASS | LDR noise sigma 15 counts (60 s simulated)
+        [ok] servo command changes < 40 times in 60 s (dead band + filter stop jitter)
+        [ok] pointing error stays < 4 deg with noise
+        telemetry lines delivered 60, corrupted 0, dropped 0, restarts 0
+  SIM sudden_shade      PASS | cloud (uniform) then one-sided shadow (60 s simulated)
+        [ok] one-sided shadow does deflect the tracker (expected behaviour)
+        [ok] tracker returns to the sun after the shadow
+        telemetry lines delivered 60, corrupted 0, dropped 0, restarts 0
+  SIM darkness          PASS | day -> night -> day (60 s simulated)
+        [ok] tracking error reported invalid (NA) in the dark
+        [ok] servo commands frozen while dark
+        [ok] re-acquires the sun after darkness
+        telemetry lines delivered 60, corrupted 0, dropped 0, restarts 0
+  SIM battery_cycle     PASS | battery charge then discharge then charge (320 s simulated)
+        [ok] battery reaches FULL while charging
+        [ok] battery reaches LOW while discharging
+        [ok] loads always match the battery band
+        telemetry lines delivered 320, corrupted 0, dropped 0, restarts 0
+  SIM low_battery       PASS | no sun, battery runs down (200 s simulated)
+        [ok] LOW band reached
+        [ok] CRITICAL band reached
+        [ok] secondary load never ON in LOW
+        [ok] no load ON in CRITICAL
+        [ok] all switchable loads shed at the end
+        telemetry lines delivered 200, corrupted 0, dropped 0, restarts 0
+  SIM source_switching  PASS | sun fluctuating every 3 s (90 s simulated)
+        [ok] relay switched several times
+        [ok] never two relay changes closer than SOURCE_MIN_SWITCH_MS (10 s)
+        telemetry lines delivered 90, corrupted 0, dropped 0, restarts 0
+  SIM load_switching    PASS | battery around LOW threshold, sun on/off (200 s simulated)
+        [ok] secondary load disconnected at least once
+        [ok] no rapid on/off chatter of the secondary load
+        [ok] secondary never ON while LOW
+        telemetry lines delivered 200, corrupted 0, dropped 0, restarts 0
+  SIM sensor_failure    PASS | solar INA219 dead, then LDR0 broken (80 s simulated)
+        [ok] FAULT_SOLAR_SENSOR raised
+        [ok] FAULT_LDR_STUCK raised
+        [ok] all faults cleared after repair
+        [ok] tracking error NA while LDR broken
+        telemetry lines delivered 80, corrupted 0, dropped 0, restarts 0
+  SIM comm_loss         PASS | 8 s communication interruption (60 s simulated)
+        [ok] about 8 telemetry lines lost
+        telemetry lines delivered 52, corrupted 0, dropped 8, restarts 0
+  SIM bad_telemetry     PASS | every 7th line corrupted + firmware restart (80 s simulated)
+        [ok] corrupted lines were injected
+        [ok] header delivered at boot and after the restart
+        telemetry lines delivered 68, corrupted 11, dropped 0, restarts 1
+
+Simulator scenarios: 15 run, 0 failed
+>>> 6 System simulator : PASS  Simulator scenarios: 15 run, 0 failed
+
+=== 7. Software integration: simulator telemetry -> PC pipeline ===
+Software integration: firmware-simulator telemetry -> PC pipeline
+
+  INT high_sun         
+        [ok] accepted samples 120 == good lines sent 120
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 120 == accepted samples
+        [ok] PC solar energy 49.38 mWh vs simulator truth 49.93 mWh (tol 2.33)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 120, rejected lines 0, device restarts 0
+  solar energy 49.384 mWh, load energy 23.307 mWh, balance +26.077 mWh
+  CSV: results/sim/high_sun_pc.csv (120 rows, 0 write errors)
+Summary written to results/sim/high_sun_pc_summary.csv
+  INT low_sun          
+        [ok] accepted samples 60 == good lines sent 60
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 60 == accepted samples
+        [ok] PC solar energy 7.28 mWh vs simulator truth 7.48 mWh (tol 1.06)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 60, rejected lines 0, device restarts 0
+  solar energy 7.276 mWh, load energy 11.508 mWh, balance -4.232 mWh
+  CSV: results/sim/low_sun_pc.csv (60 rows, 0 write errors)
+Summary written to results/sim/low_sun_pc_summary.csv
+  INT move_horizontal  
+        [ok] accepted samples 30 == good lines sent 30
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 30 == accepted samples
+        [ok] PC solar energy 11.94 mWh vs simulator truth 12.44 mWh (tol 1.21)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 30, rejected lines 0, device restarts 0
+  solar energy 11.942 mWh, load energy 5.609 mWh, balance +6.333 mWh
+  CSV: results/sim/move_horizontal_pc.csv (30 rows, 0 write errors)
+Summary written to results/sim/move_horizontal_pc_summary.csv
+  INT move_vertical    
+        [ok] accepted samples 30 == good lines sent 30
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 30 == accepted samples
+        [ok] PC solar energy 11.94 mWh vs simulator truth 12.43 mWh (tol 1.21)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 30, rejected lines 0, device restarts 0
+  solar energy 11.940 mWh, load energy 5.608 mWh, balance +6.332 mWh
+  CSV: results/sim/move_vertical_pc.csv (30 rows, 0 write errors)
+Summary written to results/sim/move_vertical_pc_summary.csv
+  INT move_both        
+        [ok] accepted samples 90 == good lines sent 90
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 90 == accepted samples
+        [ok] PC solar energy 36.93 mWh vs simulator truth 37.43 mWh (tol 1.96)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 90, rejected lines 0, device restarts 0
+  solar energy 36.935 mWh, load energy 17.398 mWh, balance +19.537 mWh
+  CSV: results/sim/move_both_pc.csv (90 rows, 0 write errors)
+Summary written to results/sim/move_both_pc_summary.csv
+  INT ldr_noise        
+        [ok] accepted samples 60 == good lines sent 60
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 60 == accepted samples
+        [ok] PC solar energy 14.69 mWh vs simulator truth 15.00 mWh (tol 1.28)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 60, rejected lines 0, device restarts 0
+  solar energy 14.686 mWh, load energy 11.505 mWh, balance +3.181 mWh
+  CSV: results/sim/ldr_noise_pc.csv (60 rows, 0 write errors)
+Summary written to results/sim/ldr_noise_pc_summary.csv
+  INT sudden_shade     
+        [ok] accepted samples 60 == good lines sent 60
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 60 == accepted samples
+        [ok] PC solar energy 19.61 mWh vs simulator truth 20.06 mWh (tol 1.44)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 60, rejected lines 0, device restarts 0
+  solar energy 19.612 mWh, load energy 11.503 mWh, balance +8.109 mWh
+  CSV: results/sim/sudden_shade_pc.csv (60 rows, 0 write errors)
+Summary written to results/sim/sudden_shade_pc_summary.csv
+  INT darkness         
+        [ok] accepted samples 60 == good lines sent 60
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 60 == accepted samples
+        [ok] PC solar energy 12.09 mWh vs simulator truth 12.56 mWh (tol 1.21)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 60, rejected lines 0, device restarts 0
+  solar energy 12.094 mWh, load energy 11.504 mWh, balance +0.591 mWh
+  CSV: results/sim/darkness_pc.csv (60 rows, 0 write errors)
+Summary written to results/sim/darkness_pc_summary.csv
+  INT battery_cycle    
+        [ok] accepted samples 320 == good lines sent 320
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 320 == accepted samples
+        [ok] PC solar energy 66.25 mWh vs simulator truth 66.67 mWh (tol 2.83)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 320, rejected lines 0, device restarts 0
+  solar energy 66.250 mWh, load energy 57.939 mWh, balance +8.311 mWh
+  CSV: results/sim/battery_cycle_pc.csv (320 rows, 0 write errors)
+Summary written to results/sim/battery_cycle_pc_summary.csv
+  INT low_battery      
+        [ok] accepted samples 200 == good lines sent 200
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 200 == accepted samples
+        [ok] PC solar energy 0.00 mWh vs simulator truth 0.00 mWh (tol 0.83)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 200, rejected lines 0, device restarts 0
+  solar energy 0.000 mWh, load energy 10.485 mWh, balance -10.485 mWh
+  CSV: results/sim/low_battery_pc.csv (200 rows, 0 write errors)
+Summary written to results/sim/low_battery_pc_summary.csv
+  INT source_switching 
+        [ok] accepted samples 90 == good lines sent 90
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 90 == accepted samples
+        [ok] PC solar energy 21.46 mWh vs simulator truth 21.56 mWh (tol 1.48)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 90, rejected lines 0, device restarts 0
+  solar energy 21.463 mWh, load energy 17.399 mWh, balance +4.064 mWh
+  CSV: results/sim/source_switching_pc.csv (90 rows, 0 write errors)
+Summary written to results/sim/source_switching_pc_summary.csv
+  INT load_switching   
+        [ok] accepted samples 200 == good lines sent 200
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 200 == accepted samples
+        [ok] PC solar energy 14.50 mWh vs simulator truth 14.58 mWh (tol 1.27)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 200, rejected lines 0, device restarts 0
+  solar energy 14.500 mWh, load energy 17.090 mWh, balance -2.590 mWh
+  CSV: results/sim/load_switching_pc.csv (200 rows, 0 write errors)
+Summary written to results/sim/load_switching_pc_summary.csv
+  INT sensor_failure   
+        [ok] accepted samples 80 == good lines sent 80
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 80 == accepted samples
+        [ok] PC solar energy 23.24 mWh <= truth 32.45 (gaps not integrated)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 80, rejected lines 0, device restarts 0
+  solar energy 23.237 mWh, load energy 15.434 mWh, balance +7.804 mWh
+  CSV: results/sim/sensor_failure_pc.csv (80 rows, 0 write errors)
+Summary written to results/sim/sensor_failure_pc_summary.csv
+  INT comm_loss        
+        [ok] accepted samples 52 == good lines sent 52
+        [ok] rejected lines 0 == corrupted lines sent 0
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 0 == 0
+        [ok] communication gap detected (gaps = 1)
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 52 == accepted samples
+        [ok] PC solar energy 20.83 mWh <= truth 25.00 (gaps not integrated)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 52, rejected lines 0, device restarts 0
+  solar energy 20.833 mWh, load energy 9.736 mWh, balance +11.098 mWh
+  CSV: results/sim/comm_loss_pc.csv (52 rows, 0 write errors)
+Summary written to results/sim/comm_loss_pc_summary.csv
+  INT bad_telemetry    
+        [ok] accepted samples 68 == good lines sent 68
+        [ok] rejected lines 11 == corrupted lines sent 11
+        [ok] firmware header seen and matches PC field list
+        [ok] device restarts detected 1 == 1
+        [ok] end of data -> link DISCONNECTED
+        [ok] samples flagged: firmware in Mock mode (hw_enabled = 0)
+        [ok] session marked SIMULATED (never DEVICE)
+        [ok] CSV rows 68 == accepted samples
+        [ok] PC solar energy 32.08 mWh <= truth 33.33 (gaps not integrated)
+        [ok] dashboard text built from the data
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 68, rejected lines 11, device restarts 1
+  solar energy 32.083 mWh, load energy 14.952 mWh, balance +17.131 mWh
+  last error: rejected line: wrong field count
+  CSV: results/sim/bad_telemetry_pc.csv (68 rows, 0 write errors)
+Summary written to results/sim/bad_telemetry_pc_summary.csv
+
+Integration scenarios: 15 run, 15 passed, 0 failed checks
+>>> 7 SW integration : PASS  Integration scenarios: 15 run, 15 passed, 0 failed checks
+
+=== 8. End-to-end: heliogrid.exe --replay ===
+
+HelioGrid session (REPLAY, marked SIMULATED)
+  valid samples 68, rejected lines 11, device restarts 1
+  solar energy 32.083 mWh, load energy 14.952 mWh, balance +17.131 mWh
+  last error: rejected line: wrong field count
+  CSV: results/sim/e2e_cli.csv (68 rows, 0 write errors)
+Summary written to results/sim/e2e_cli_summary.csv
+>>> 8 E2E CLI replay : PASS  exit 0, CSV data rows 68, summary file written: True
+
+=== 9. PID simulation ===
+HelioGrid PID simulation - SIMULATION ONLY, not a hardware calibration
+model: 1.33 %/deg, dead band = 2.25 deg, servo tau 80 ms, 300 deg/s
+
+test     gains                          rise settle    OS%   ss_err   rms_err  chg/min    recov  minCmd  maxCmd
+step30   P_kp0.02                       4.36   4.72    0.0     2.00      7.29      0.0    -1.00      90     118
+step30   P_kp0.05_default               1.40   1.63    0.0     2.00      5.07      0.0    -1.00      90     118
+step30   P_kp0.10                       0.72   0.87    0.0     1.00      4.05      0.0    -1.00      90     119
+step30   P_kp0.30                       0.61   1.06    9.5     0.00      3.77      0.0    -1.00      90     123
+step30   PI_kp0.05_ki0.02               0.85  12.16   20.0     2.00      5.20     51.4    -1.00      90     126
+step30   PI_kp0.05_ki0.20               0.62  -1.00   39.9     1.44      5.34    150.0    -1.00      90     132
+step30   PID_kp0.05_ki0.02_kd0.002      0.98  10.51   19.9     2.00      5.06     55.7    -1.00      90     126
+step30   PID_kp0.05_ki0.02_kd0.010      1.21  13.86   16.7     1.69      4.87     85.7    -1.00      90     125
+noise0   P_kp0.05_default              -1.00  -1.00    0.0     2.00      2.00      0.0    -1.00      90      98
+noise0   P_kp0.30                      -1.00  -1.00    0.0     0.00      0.00      0.0    -1.00      90     103
+noise0   PI_kp0.05_ki0.20              -1.00  -1.00    0.0     1.43      1.82    113.3    -1.00      90     108
+noise10  P_kp0.05_default              -1.00  -1.00    0.0     1.00      1.01      0.0    -1.00      90      99
+noise10  P_kp0.30                      -1.00  -1.00    0.0     0.00      0.00      0.0    -1.00      90     103
+noise10  PI_kp0.05_ki0.20              -1.00  -1.00    0.0     1.63      1.88    131.1    -1.00      90     108
+noise25  P_kp0.05_default              -1.00  -1.00    0.0     0.00      0.80      1.1    -1.00      90     100
+noise25  P_kp0.30                      -1.00  -1.00    0.0     0.00      0.27      0.0    -1.00      90     104
+noise25  PI_kp0.05_ki0.20              -1.00  -1.00    0.0     1.00      1.59     75.6    -1.00      90     108
+windup   P_kp0.05_default               1.57   2.23    0.0     2.00      9.54      0.0     2.24      90     170
+windup   PI_kp0.05_ki0.02               1.45  12.66    9.4     2.00     10.58     55.7     2.04      90     170
+windup   PI_kp0.05_ki0.20               1.01  17.91   24.6     1.45      9.59    175.7     1.40      90     170
+limits   P_kp0.05_default              -1.00  -1.00    0.0    11.17     13.69    542.2    -1.00      10     170
+
+CHECK default gains settle < 5 s with steady error <= dead band: PASS
+CHECK commands stay within 10..170 deg in every run: PASS
+Results: results/pid/pid_summary.csv (+ one CSV per run)
+>>> 9 PID simulation : PASS  results\pid\pid_summary.csv (SIMULATION ONLY)
+
+================ SUMMARY ================
+
+Step                            Status Detail                                                                                                                                                           
+----                            ------ ------                                                                                                                                                           
+1 FW compile (Uno)              PASS   0 warnings; Sketch uses 17538 bytes (54%) of program storage space. Maximum is 32256 bytes. / Global variables use 918 bytes (44%) of dynamic memory, leaving ...
+1b Test override blocked on Uno PASS   #error stops the build as intended                                                                                                                               
+2 FW strict warnings            INFO   4 warnings with -Wconversion/-Wsign-conversion/-Wold-style-cast (see log)                                                                                        
+3 SW build + tests              PASS   398 checks, 0 failed                                                                                                                                             
+4 FW unit tests                 PASS   Firmware unit tests: 16 cases, 0 failed; 514 checks, 0 failed                                                                                                    
+5 FW-SW link tests              PASS   FW-SW link tests: 8 cases, 0 failed; 44 checks, 0 failed                                                                                                         
+6 System simulator              PASS   Simulator scenarios: 15 run, 0 failed                                                                                                                            
+7 SW integration                PASS   Integration scenarios: 15 run, 15 passed, 0 failed checks                                                                                                        
+8 E2E CLI replay                PASS   exit 0, CSV data rows 68, summary file written: True                                                                                                             
+9 PID simulation                PASS   results\pid\pid_summary.csv (SIMULATION ONLY)                                                                                                                    
+
+
+
+Steps failed: 0, blocked: 0. Hardware tests: NOT RUN (no hardware connected).
+Full log: Simulator_and_Tests\results\test_log.txt

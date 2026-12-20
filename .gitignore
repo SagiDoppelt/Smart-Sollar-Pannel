@@ -1,1 +1,4 @@
 Simulator_and_Tests/build/
+# generated test output; the summary log is kept
+Simulator_and_Tests/results/*
+!Simulator_and_Tests/results/test_log.txt

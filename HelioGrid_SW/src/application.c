@@ -53,7 +53,12 @@ void app_print_usage(FILE *out, const char *program)
         "  --sim              run with the built-in simulator (no Arduino)\n"
         "  --sim-ext          simulator sends the PROVISIONAL HGX format\n"
         "  --seed N           simulator random seed (default 12345)\n"
-        "  --speed X          simulated seconds per real second (default 1)\n\n"
+        "  --speed X          simulated seconds per real second (default 1);\n"
+        "                     with --replay: telemetry lines per second\n"
+        "  --replay PATH      read firmware output from a text file (a capture or\n"
+        "                     the Simulator_and_Tests firmware simulator); the\n"
+        "                     data is marked SIMULATED, never DEVICE\n"
+        "  --fast             with --replay: no pacing, as fast as possible\n\n"
         "Output:\n"
         "  --csv PATH         sample log file (default data/heliogrid_<time>.csv)\n"
         "  --no-csv           do not write a CSV file\n"
@@ -145,6 +150,11 @@ HgArgsResult app_parse_args(int argc, char **argv, AppOptions *opt,
             opt->list_ports = true;
         } else if (strcmp(a, "--no-reconnect") == 0) {
             opt->reconnect = false;
+        } else if (strcmp(a, "--replay") == 0) {
+            ok = copy_text(opt->replay_path, sizeof(opt->replay_path), value);
+            used_value = true;
+        } else if (strcmp(a, "--fast") == 0) {
+            opt->replay_fast = true;
         } else {
             snprintf(error, error_size, "unknown option: %s", a);
             return HG_ARGS_ERROR;
@@ -197,9 +207,13 @@ bool app_init(Application *app, const AppOptions *opt, uint64_t now_ms,
     app->options  = *opt;
     app->start_ms = now_ms;
 
+    /* A replayed file may come from a simulator: never label it DEVICE. */
+    const bool replay = opt->replay_path[0] != '\0';
+    const bool not_live = opt->simulate || replay;
+
     rx_buffer_init(&app->rx);
     line_assembler_init(&app->assembler);
-    data_manager_init(&app->data, opt->simulate);
+    data_manager_init(&app->data, not_live);
     logger_init(&app->logger);
     energy_init(&app->energy);
     pid_init(&app->pid);
@@ -211,7 +225,21 @@ bool app_init(Application *app, const AppOptions *opt, uint64_t now_ms,
         return false;
     }
 
-    if (opt->simulate) {
+    if (replay) {
+        const char *base = strrchr(opt->replay_path, '/');
+        const char *base2 = strrchr(opt->replay_path, '\\');
+        if (base2 != NULL && (base == NULL || base2 > base)) base = base2;
+        base = (base != NULL) ? base + 1 : opt->replay_path;
+        app->replay_file = fopen(opt->replay_path, "rb");
+        if (app->replay_file == NULL) {
+            snprintf(error, error_size, "cannot open replay file %s",
+                     opt->replay_path);
+            return false;
+        }
+        app->replay_next_ms = now_ms;
+        snprintf(app->source_name, sizeof(app->source_name), "REPLAY %.38s",
+                 base);
+    } else if (opt->simulate) {
         simulator_init(&app->simulator, opt->sim_seed, opt->sim_extended,
                        opt->sim_speed);
         snprintf(app->source_name, sizeof(app->source_name), "SIMULATOR x%.0f%s",
@@ -228,13 +256,17 @@ bool app_init(Application *app, const AppOptions *opt, uint64_t now_ms,
         if (explicit_path) {
             snprintf(path, sizeof(path), "%s", opt->csv_path);
         } else {
-            logger_default_path(path, sizeof(path), now_ms, opt->simulate);
+            logger_default_path(path, sizeof(path), now_ms, not_live);
         }
-        if (!logger_open(&app->logger, path, opt->simulate, log_error,
+        if (!logger_open(&app->logger, path, not_live, log_error,
                          sizeof(log_error))) {
             if (explicit_path) {
                 snprintf(error, error_size, "%s", log_error);
                 serial_close(&app->serial);
+                if (app->replay_file != NULL) {
+                    fclose(app->replay_file);
+                    app->replay_file = NULL;
+                }
                 return false;
             }
             snprintf(app->data.state.last_error,
@@ -322,6 +354,9 @@ bool app_send_command(Application *app, HgCommand command)
     if (len == 0u) {
         return false;
     }
+    if (app->options.replay_path[0] != '\0') {
+        return false;  /* a file cannot answer commands */
+    }
     if (app->options.simulate) {
         simulator_write(&app->simulator, (const uint8_t *)text, len);
         return true;
@@ -333,12 +368,48 @@ bool app_send_command(Application *app, HgCommand command)
     return true;
 }
 
+/** Replay: feeds the file line by line. Telemetry lines are paced at
+ *  sim_speed lines per second (like the real 1 line/s), other lines
+ *  (comments, header) go out at once. With --fast everything is fed
+ *  immediately. Reaching the end of the file behaves like a cable that
+ *  was unplugged: the link becomes DISCONNECTED. */
+static bool replay_poll(Application *app, uint64_t now_ms)
+{
+    char line[SERIAL_CHUNK];
+    int  k;
+
+    if (app->replay_file == NULL) {
+        return false;
+    }
+    for (k = 0; k < 64; ++k) {               /* bounded work per loop */
+        size_t len;
+        if (!app->options.replay_fast && now_ms < app->replay_next_ms) {
+            break;
+        }
+        if (fgets(line, (int)sizeof(line), app->replay_file) == NULL) {
+            fclose(app->replay_file);
+            app->replay_file = NULL;
+            app->replay_eof  = true;
+            return false;
+        }
+        len = strlen(line);
+        app_feed_bytes(app, (const uint8_t *)line, len, now_ms);
+        if (strncmp(line, "HG", 2) == 0) {
+            const double speed = app->options.sim_speed > 0.0 ? app->options.sim_speed : 1.0;
+            app->replay_next_ms = now_ms + (uint64_t)(1000.0 / speed);
+        }
+    }
+    return true;
+}
+
 void app_poll(Application *app, uint64_t now_ms)
 {
     uint8_t chunk[SERIAL_CHUNK];
     bool    port_open;
 
-    if (app->options.simulate) {
+    if (app->options.replay_path[0] != '\0') {
+        port_open = replay_poll(app, now_ms);
+    } else if (app->options.simulate) {
         int k;
         for (k = 0; k < SIM_CHUNKS_PER_POLL; ++k) {
             const size_t n = simulator_poll(&app->simulator, now_ms, chunk,
@@ -454,6 +525,10 @@ int app_run(Application *app)
             platform_sleep_ms(LOOP_SLEEP_MS);  /* do not burn 100 % CPU */
         }
 
+        if (app->replay_eof && (app->options.quiet || app->options.replay_fast)) {
+            app->running = false;   /* scripted replay: stop at end of file */
+        }
+
         if (app->options.duration_s > 0u &&
             now - app->start_ms >= (uint64_t)app->options.duration_s * 1000u) {
             app->running = false;
@@ -522,7 +597,7 @@ static void write_summary(Application *app)
     }
     summary_path(app->logger.path, path, sizeof(path));
     if (logger_write_summary(path, rows, sizeof(rows) / sizeof(rows[0]),
-                             app->options.simulate)) {
+                             app->options.simulate || app->options.replay_path[0] != '\0')) {
         printf("Summary written to %s\n", path);
     } else {
         printf("Could not write summary file %s\n", path);
@@ -542,8 +617,14 @@ void app_shutdown(Application *app)
         app->gui_active = false;
     }
     serial_close(&app->serial);
+    if (app->replay_file != NULL) {
+        fclose(app->replay_file);
+        app->replay_file = NULL;
+    }
 
-    printf("\nHelioGrid session %s\n", app->options.simulate ? "(SIMULATED)" : "");
+    printf("\nHelioGrid session %s\n",
+           app->options.replay_path[0] != '\0' ? "(REPLAY, marked SIMULATED)"
+           : app->options.simulate ? "(SIMULATED)" : "");
     printf("  valid samples %lu, rejected lines %lu, device restarts %lu\n",
            (unsigned long)st->comm.lines_telemetry,
            (unsigned long)st->comm.lines_rejected,

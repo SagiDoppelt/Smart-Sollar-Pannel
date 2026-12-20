@@ -5,6 +5,7 @@
  * One loop iteration (app_poll):
  *
  *   serial port  ─┐
+ *   replay file  ─┤  (recorded or simulated firmware output, --replay)
  *                 ├─> ReceiveBuffer ─> LineAssembler ─> protocol (classify)
  *   simulator   ──┘                                      │
  *                                           telemetry? ─> parser
@@ -57,6 +58,9 @@ typedef struct {
     uint32_t duration_s;            /* 0 = run until the user quits          */
     bool     list_ports;
     bool     reconnect;             /* reopen the port after it is lost      */
+    char     replay_path[HG_PATH_MAX]; /* --replay: read firmware output
+                                          from this file instead of a port */
+    bool     replay_fast;           /* --fast: replay without pacing         */
 } AppOptions;
 
 typedef enum {
@@ -83,6 +87,9 @@ typedef struct {
     uint64_t start_ms;
     uint64_t last_reconnect_try_ms;
     uint64_t last_render_ms;
+    FILE    *replay_file;           /* open while replaying, else NULL       */
+    bool     replay_eof;            /* the whole file has been fed           */
+    uint64_t replay_next_ms;        /* when the next telemetry line is due   */
     char     source_name[48];
     char     device_message[HG_LINE_MAX + 1];
 } Application;
