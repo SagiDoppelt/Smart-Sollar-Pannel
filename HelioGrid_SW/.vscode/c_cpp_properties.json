@@ -1,0 +1,13 @@
+{
+    "configurations": [
+        {
+            "name": "MinGW UCRT64",
+            "includePath": ["${workspaceFolder}/include", "${workspaceFolder}/tests"],
+            "defines": ["HG_WITH_RAYLIB"],
+            "compilerPath": "C:/msys64/ucrt64/bin/gcc.exe",
+            "cStandard": "c11",
+            "intelliSenseMode": "windows-gcc-x64"
+        }
+    ],
+    "version": 4
+}

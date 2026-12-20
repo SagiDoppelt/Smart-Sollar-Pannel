@@ -1,0 +1,14 @@
+# build output
+build/*
+!build/.gitkeep
+*.o
+*.exe
+
+# recorded data (keep the folder)
+data/*
+!data/.gitkeep
+
+# editor / OS
+.vscode/ipch/
+*.png
+Thumbs.db

@@ -1,0 +1,34 @@
+{
+    "version": "2.0.0",
+    "options": {
+        "env": { "PATH": "C:\\msys64\\ucrt64\\bin;C:\\msys64\\usr\\bin;${env:PATH}" }
+    },
+    "tasks": [
+        {
+            "label": "HelioGrid: build",
+            "type": "shell",
+            "command": "make",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "HelioGrid: test",
+            "type": "shell",
+            "command": "make test",
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "HelioGrid: build GUI (raylib)",
+            "type": "shell",
+            "command": "make gui",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "HelioGrid: run simulation",
+            "type": "shell",
+            "command": "make; if ($?) { .\\build\\heliogrid.exe --sim }",
+            "problemMatcher": []
+        }
+    ]
+}
