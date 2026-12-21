@@ -2,3 +2,20 @@ Simulator_and_Tests/build/
 # generated test output; the summary log is kept
 Simulator_and_Tests/results/*
 !Simulator_and_Tests/results/test_log.txt
+
+# build outputs
+*.exe
+*.o
+*.obj
+*.elf
+*.hex
+*.eep
+
+# recorded data logs
+*.csv
+
+# OS / editor leftovers
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
