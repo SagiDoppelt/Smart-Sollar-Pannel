@@ -41,9 +41,19 @@ $Log = Join-Path $Here "results\test_log.txt"
 
 $Results = New-Object System.Collections.ArrayList
 
+# The log is committed to git, so local folder paths are kept out of it.
+function Hide-LocalPath([string]$text) {
+    foreach ($dir in $Root, $Work, $env:USERPROFILE) {
+        foreach ($d in $dir, ($dir -replace "\\", "/")) {
+            $text = $text -replace ([regex]::Escape($d) + "[\\/]?"), ""
+        }
+    }
+    return $text
+}
+
 function Write-Log([string]$text) {
     Write-Host $text
-    $text | Out-File $Log -Append -Encoding utf8
+    Hide-LocalPath $text | Out-File $Log -Append -Encoding utf8
 }
 
 # Runs a native program, logs its output, returns its exit code.
